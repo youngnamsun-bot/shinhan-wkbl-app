@@ -1,0 +1,1145 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>S-BIRDS HUB 26-27 | 인천 신한은행 에스버드</title>
+  <meta name="theme-color" content="#0A192F" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="S-BIRDS HUB" />
+
+  <!-- Fonts: Pretendard & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            shinhan: {
+              blue: '#0046FF',
+              navy: '#0A192F',
+              dark: '#060F1E',
+              card: '#112240',
+              silver: '#CBD5E1',
+              accent: '#38BDF8'
+            }
+          },
+          fontFamily: {
+            sans: ['"Pretendard Variable"', 'Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    * { -webkit-tap-highlight-color: transparent; }
+    body {
+      background-color: #060F1E;
+      color: #F8FAFC;
+      overflow-x: hidden;
+    }
+    .glass-header {
+      background: rgba(10, 25, 47, 0.88);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    .glass-nav {
+      background: rgba(10, 25, 47, 0.94);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade { animation: fadeIn 0.25s ease-out forwards; }
+    .sortable-th { cursor: pointer; user-select: none; }
+    .sortable-th:hover { color: #38BDF8; }
+  </style>
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-[100] hidden items-center gap-2 px-4 py-2.5 rounded-full bg-shinhan-blue text-white text-xs sm:text-sm font-semibold shadow-xl shadow-blue-900/50 border border-blue-400/30 transition-all">
+    <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+    <span id="toast-msg">데이터가 업데이트되었습니다.</span>
+  </div>
+
+  <!-- Top App Header -->
+  <header class="glass-header sticky top-0 z-40 border-b border-slate-800/80">
+    <div class="max-w-6xl mx-auto px-4 py-3">
+      <div class="flex items-center justify-between gap-2">
+        <!-- Brand / Title -->
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-shinhan-blue to-blue-700 flex items-center justify-center shadow-lg shadow-blue-900/40 border border-blue-400/30 shrink-0">
+            <span class="text-white font-black text-base tracking-tighter">SB</span>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white leading-none">
+                S-BIRDS HUB <span class="text-shinhan-accent">26-27</span>
+              </h1>
+              <span class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-[10px] font-semibold">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                자동 업데이트(매일 08:00)
+              </span>
+            </div>
+            <p class="text-[11px] text-slate-400 mt-1 flex items-center gap-1.5">
+              <span>최종 갱신: <strong id="last-updated-text" class="text-slate-200 font-medium">2026-12-23 08:00 KST</strong></span>
+              <span id="data-source-badge" class="px-1.5 py-0.2 rounded bg-slate-800 text-slate-300 text-[9px] font-medium">내장 데이터</span>
+            </p>
+          </div>
+        </div>
+
+        <!-- Header Actions -->
+        <div class="flex items-center gap-2">
+          <button id="manual-refresh-btn" onclick="handleManualRefresh()" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-shinhan-blue hover:bg-blue-600 active:scale-95 text-white text-xs font-semibold transition-all shadow-md shadow-blue-900/40 border border-blue-400/30">
+            <i id="refresh-icon" data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">수동 업데이트</span>
+            <span class="sm:hidden">갱신</span>
+          </button>
+          <button onclick="openSettingsModal()" title="자동 업데이트 & PWA 설정 가이드" class="p-2 rounded-xl bg-shinhan-card hover:bg-slate-700/80 active:scale-95 text-slate-300 hover:text-white border border-slate-700/80 transition-all">
+            <i data-lucide="settings" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile Auto-Update Badge -->
+      <div class="flex sm:hidden items-center justify-between mt-2 pt-2 border-t border-slate-800/70">
+        <span class="inline-flex items-center gap-1 text-[10px] text-emerald-400 font-medium">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+          자동 업데이트(매일 08:00 KST) 활성화
+        </span>
+        <button onclick="openSettingsModal()" class="text-[10px] text-shinhan-accent font-medium underline underline-offset-2">
+          GitHub 연동/앱 설치 가이드
+        </button>
+      </div>
+
+      <!-- Desktop Tab Navigation -->
+      <nav class="hidden md:flex items-center gap-1 mt-3 -mb-3">
+        <button onclick="switchTab('home')" data-tab="home" class="nav-tab-desktop px-4 py-2.5 text-sm font-semibold border-b-2 transition-all flex items-center gap-2">
+          <i data-lucide="trophy" class="w-4 h-4"></i> 홈 / 순위
+        </button>
+        <button onclick="switchTab('stats')" data-tab="stats" class="nav-tab-desktop px-4 py-2.5 text-sm font-semibold border-b-2 transition-all flex items-center gap-2">
+          <i data-lucide="bar-chart-3" class="w-4 h-4"></i> 팀 / 개인기록
+        </button>
+        <button onclick="switchTab('h2h')" data-tab="h2h" class="nav-tab-desktop px-4 py-2.5 text-sm font-semibold border-b-2 transition-all flex items-center gap-2">
+          <i data-lucide="swords" class="w-4 h-4"></i> 상대전적
+        </button>
+        <button onclick="switchTab('schedule')" data-tab="schedule" class="nav-tab-desktop px-4 py-2.5 text-sm font-semibold border-b-2 transition-all flex items-center gap-2">
+          <i data-lucide="calendar-days" class="w-4 h-4"></i> 일정
+        </button>
+        <button onclick="switchTab('review')" data-tab="review" class="nav-tab-desktop px-4 py-2.5 text-sm font-semibold border-b-2 transition-all flex items-center gap-2">
+          <i data-lucide="newspaper" class="w-4 h-4"></i> 리뷰 / 프리뷰
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content Area -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-5 pb-24 md:pb-10">
+
+    <!-- ================= TAB 1: HOME / STANDINGS ================= -->
+    <section id="tab-home" class="tab-content animate-fade space-y-5">
+      <!-- Hero Banner -->
+      <div class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-shinhan-blue via-[#0033CC] to-shinhan-navy p-5 sm:p-6 border border-blue-400/25 shadow-xl shadow-blue-950/60">
+        <div class="absolute -right-8 -top-8 w-44 h-44 rounded-full bg-white/10 blur-2xl pointer-events-none"></div>
+        <div class="relative flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/15 text-white text-[11px] font-bold tracking-wide backdrop-blur-sm">
+              WKBL 2026-27 정규리그
+            </span>
+            <h2 class="text-2xl sm:text-3xl font-black text-white mt-2 tracking-tight">
+              인천 신한은행 에스버드
+            </h2>
+            <p class="text-blue-100/90 text-xs sm:text-sm mt-1">
+              현재 시즌 <strong class="text-white">단독 1위</strong> · 탄탄한 수비 조직력과 고른 득점 분포로 선두 질주 중
+            </p>
+          </div>
+          <div class="flex items-center gap-4 bg-shinhan-navy/60 backdrop-blur-md px-5 py-3.5 rounded-2xl border border-white/15 shrink-0">
+            <div class="text-center">
+              <div class="text-[10px] text-blue-200 font-semibold uppercase">순위</div>
+              <div class="text-2xl font-black text-shinhan-accent leading-tight" id="hero-rank">1위</div>
+            </div>
+            <div class="w-px h-9 bg-white/15"></div>
+            <div class="text-center">
+              <div class="text-[10px] text-blue-200 font-semibold uppercase">전적</div>
+              <div class="text-xl font-extrabold text-white leading-tight" id="hero-record">9승 6패</div>
+            </div>
+            <div class="w-px h-9 bg-white/15"></div>
+            <div class="text-center">
+              <div class="text-[10px] text-blue-200 font-semibold uppercase">승률</div>
+              <div class="text-xl font-extrabold text-white leading-tight" id="hero-pct">.600</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Summary KPI Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3" id="kpi-cards">
+        <!-- Rendered by JS -->
+      </div>
+
+      <!-- Standings Table Card -->
+      <div class="bg-shinhan-card rounded-2xl border border-slate-800 overflow-hidden shadow-lg">
+        <div class="px-5 py-4 border-b border-slate-800/80 flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <i data-lucide="trophy" class="w-4 h-4 text-shinhan-accent"></i>
+            <h3 class="text-sm sm:text-base font-bold text-white">2026-27 WKBL 팀 순위표</h3>
+          </div>
+          <span class="text-[11px] text-slate-400">2026.12.23 기준</span>
+        </div>
+        <div class="overflow-x-auto no-scrollbar">
+          <table class="w-full text-left border-collapse min-w-[540px]">
+            <thead>
+              <tr class="bg-shinhan-navy/70 text-slate-400 text-[11px] uppercase tracking-wider border-b border-slate-800">
+                <th class="py-3 px-4 font-semibold w-12 text-center">순위</th>
+                <th class="py-3 px-3 font-semibold">구단명</th>
+                <th class="py-3 px-3 font-semibold text-center">경기</th>
+                <th class="py-3 px-3 font-semibold text-center">승</th>
+                <th class="py-3 px-3 font-semibold text-center">패</th>
+                <th class="py-3 px-3 font-semibold text-center">승률</th>
+                <th class="py-3 px-3 font-semibold text-center">게임차</th>
+                <th class="py-3 px-4 font-semibold text-center">연속</th>
+              </tr>
+            </thead>
+            <tbody id="standings-tbody" class="divide-y divide-slate-800/70 text-xs sm:text-sm">
+              <!-- Rendered by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Recent 5 Games Form -->
+      <div class="bg-shinhan-card rounded-2xl border border-slate-800 p-5 shadow-lg">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm font-bold text-white flex items-center gap-2">
+            <i data-lucide="activity" class="w-4 h-4 text-shinhan-accent"></i>
+            최근 5경기 폼 (신한은행)
+          </h3>
+          <span class="text-[11px] text-slate-400">최신순 →</span>
+        </div>
+        <div id="recent-form-container" class="grid grid-cols-1 sm:grid-cols-5 gap-2.5">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 2: TEAM / PLAYER STATS ================= -->
+    <section id="tab-stats" class="tab-content hidden animate-fade space-y-5">
+      <!-- Charts Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="bg-shinhan-card rounded-2xl border border-slate-800 p-5 shadow-lg">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-bold text-white flex items-center gap-2">
+              <i data-lucide="radar" class="w-4 h-4 text-shinhan-accent"></i>
+              팀 공수 밸런스 (리그 평균 대비)
+            </h3>
+            <span class="text-[10px] px-2 py-0.5 rounded bg-shinhan-blue/20 text-shinhan-accent font-semibold">백분위 지표</span>
+          </div>
+          <div class="relative h-64 w-full">
+            <canvas id="teamBalanceChart"></canvas>
+          </div>
+        </div>
+
+        <div class="bg-shinhan-card rounded-2xl border border-slate-800 p-5 shadow-lg">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-bold text-white flex items-center gap-2">
+              <i data-lucide="pie-chart" class="w-4 h-4 text-shinhan-accent"></i>
+              주요 선수 평균 득점 분포 (PPG)
+            </h3>
+            <span class="text-[10px] text-slate-400">상위 6인 기준</span>
+          </div>
+          <div class="relative h-64 w-full">
+            <canvas id="scoringDistChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Player Stats Table -->
+      <div class="bg-shinhan-card rounded-2xl border border-slate-800 overflow-hidden shadow-lg">
+        <div class="px-5 py-4 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+              <i data-lucide="users" class="w-4 h-4 text-shinhan-accent"></i>
+              신한은행 선수별 주요 기록
+            </h3>
+            <p class="text-[11px] text-slate-400 mt-0.5">열 제목을 클릭해 정렬 · 선수를 클릭하면 상세 기록 카드가 열립니다.</p>
+          </div>
+          <span id="sort-indicator" class="text-[11px] text-shinhan-accent font-medium self-start sm:self-center">정렬: 득점(PTS) ↓</span>
+        </div>
+        <div class="overflow-x-auto no-scrollbar">
+          <table class="w-full text-left border-collapse min-w-[640px]">
+            <thead>
+              <tr class="bg-shinhan-navy/70 text-slate-400 text-[11px] uppercase tracking-wider border-b border-slate-800">
+                <th class="py-3 px-4 font-semibold">선수 (포지션)</th>
+                <th class="py-3 px-2.5 font-semibold text-center sortable-th" onclick="sortPlayers('gp')">경기</th>
+                <th class="py-3 px-2.5 font-semibold text-center sortable-th" onclick="sortPlayers('min')">출전</th>
+                <th class="py-3 px-2.5 font-semibold text-center sortable-th text-shinhan-accent" onclick="sortPlayers('pts')">득점</th>
+                <th class="py-3 px-2.5 font-semibold text-center sortable-th" onclick="sortPlayers('reb')">리바운드</th>
+                <th class="py-3 px-2.5 font-semibold text-center sortable-th" onclick="sortPlayers('ast')">어시스트</th>
+                <th class="py-3 px-2.5 font-semibold text-center sortable-th" onclick="sortPlayers('stl')">스틸</th>
+                <th class="py-3 px-3 font-semibold text-center sortable-th" onclick="sortPlayers('tpPct')">3점%</th>
+              </tr>
+            </thead>
+            <tbody id="players-tbody" class="divide-y divide-slate-800/70 text-xs sm:text-sm">
+              <!-- Rendered by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 3: HEAD-TO-HEAD ================= -->
+    <section id="tab-h2h" class="tab-content hidden animate-fade space-y-5">
+      <!-- H2H Margin Chart -->
+      <div class="bg-shinhan-card rounded-2xl border border-slate-800 p-5 shadow-lg">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h3 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+              <i data-lucide="bar-chart-horizontal" class="w-4 h-4 text-shinhan-accent"></i>
+              구단별 평균 득실점 마진 비교
+            </h3>
+            <p class="text-[11px] text-slate-400 mt-0.5">양수(+)는 신한은행 우세, 음수(-)는 열세 구간입니다.</p>
+          </div>
+        </div>
+        <div class="relative h-64 w-full">
+          <canvas id="h2hMarginChart"></canvas>
+        </div>
+      </div>
+
+      <!-- H2H Opponent Cards Grid -->
+      <div id="h2h-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <!-- Rendered by JS -->
+      </div>
+    </section>
+
+    <!-- ================= TAB 4: SCHEDULE ================= -->
+    <section id="tab-schedule" class="tab-content hidden animate-fade space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-shinhan-card p-4 rounded-2xl border border-slate-800">
+        <div>
+          <h3 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+            <i data-lucide="calendar-days" class="w-4 h-4 text-shinhan-accent"></i>
+            2026년 12월 ~ 2027년 1월 경기 일정
+          </h3>
+          <p class="text-[11px] text-slate-400 mt-0.5">홈 경기장은 인천도원체육관 기준입니다.</p>
+        </div>
+        <!-- Filter Pills -->
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          <button onclick="filterSchedule('all')" data-filter="all" class="sched-filter px-3 py-1.5 rounded-full text-xs font-semibold transition-all">전체</button>
+          <button onclick="filterSchedule('W')" data-filter="W" class="sched-filter px-3 py-1.5 rounded-full text-xs font-semibold transition-all">승리</button>
+          <button onclick="filterSchedule('L')" data-filter="L" class="sched-filter px-3 py-1.5 rounded-full text-xs font-semibold transition-all">패배</button>
+          <button onclick="filterSchedule('UPCOMING')" data-filter="UPCOMING" class="sched-filter px-3 py-1.5 rounded-full text-xs font-semibold transition-all">예정</button>
+        </div>
+      </div>
+
+      <div id="schedule-list" class="space-y-3">
+        <!-- Rendered by JS -->
+      </div>
+    </section>
+
+    <!-- ================= TAB 5: REVIEW / PREVIEW ================= -->
+    <section id="tab-review" class="tab-content hidden animate-fade space-y-5">
+      <div id="reviews-container" class="space-y-5">
+        <!-- Rendered by JS -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Mobile Bottom Navigation Bar -->
+  <nav class="md:hidden glass-nav fixed bottom-0 left-0 right-0 z-40 border-t border-slate-800 px-2 pb-safe">
+    <div class="grid grid-cols-5 h-16">
+      <button onclick="switchTab('home')" data-tab="home" class="nav-tab-mobile flex flex-col items-center justify-center gap-1 text-[10px] font-semibold transition-all">
+        <i data-lucide="trophy" class="w-5 h-5"></i>
+        <span>홈/순위</span>
+      </button>
+      <button onclick="switchTab('stats')" data-tab="stats" class="nav-tab-mobile flex flex-col items-center justify-center gap-1 text-[10px] font-semibold transition-all">
+        <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
+        <span>기록</span>
+      </button>
+      <button onclick="switchTab('h2h')" data-tab="h2h" class="nav-tab-mobile flex flex-col items-center justify-center gap-1 text-[10px] font-semibold transition-all">
+        <i data-lucide="swords" class="w-5 h-5"></i>
+        <span>상대전적</span>
+      </button>
+      <button onclick="switchTab('schedule')" data-tab="schedule" class="nav-tab-mobile flex flex-col items-center justify-center gap-1 text-[10px] font-semibold transition-all">
+        <i data-lucide="calendar-days" class="w-5 h-5"></i>
+        <span>일정</span>
+      </button>
+      <button onclick="switchTab('review')" data-tab="review" class="nav-tab-mobile flex flex-col items-center justify-center gap-1 text-[10px] font-semibold transition-all">
+        <i data-lucide="newspaper" class="w-5 h-5"></i>
+        <span>리뷰</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ================= MODAL: PLAYER DETAIL ================= -->
+  <div id="player-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm" onclick="closePlayerModal(event)">
+    <div class="bg-shinhan-card w-full max-w-md rounded-2xl border border-slate-700 shadow-2xl overflow-hidden animate-fade" onclick="event.stopPropagation()">
+      <div class="bg-gradient-to-r from-shinhan-blue to-shinhan-navy p-5 flex items-start justify-between">
+        <div>
+          <div class="flex items-center gap-2">
+            <span id="modal-player-no" class="px-2 py-0.5 rounded bg-white/20 text-white text-xs font-black">#--</span>
+            <span id="modal-player-pos" class="text-xs font-semibold text-blue-200">--</span>
+          </div>
+          <h3 id="modal-player-name" class="text-2xl font-black text-white mt-1">--</h3>
+        </div>
+        <button onclick="closePlayerModal()" class="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-all">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div class="grid grid-cols-3 gap-2.5 text-center" id="modal-player-stats-grid">
+          <!-- Rendered by JS -->
+        </div>
+        <div class="bg-shinhan-navy/70 rounded-xl p-3.5 border border-slate-800">
+          <div class="text-[11px] font-bold text-shinhan-accent mb-1 flex items-center gap-1.5">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> 시즌 코멘트 & 활약 포인트
+          </div>
+          <p id="modal-player-note" class="text-xs text-slate-300 leading-relaxed"></p>
+        </div>
+        <button onclick="closePlayerModal()" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold transition-all">
+          닫기
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: SETTINGS / AUTO-UPDATE GUIDE ================= -->
+  <div id="settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm" onclick="closeSettingsModal(event)">
+    <div class="bg-shinhan-card w-full max-w-lg max-h-[85vh] flex flex-col rounded-2xl border border-slate-700 shadow-2xl overflow-hidden animate-fade" onclick="event.stopPropagation()">
+      <div class="bg-shinhan-navy px-5 py-4 border-b border-slate-800 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2">
+          <i data-lucide="settings" class="w-5 h-5 text-shinhan-accent"></i>
+          <h3 class="text-base font-bold text-white">자동 업데이트 & PWA 설치 가이드</h3>
+        </div>
+        <button onclick="closeSettingsModal()" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition-all">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-4 text-xs sm:text-sm text-slate-300 leading-relaxed">
+        <div class="bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-3.5">
+          <p class="font-bold text-emerald-400 flex items-center gap-1.5 mb-1">
+            <i data-lucide="check-circle" class="w-4 h-4"></i> 현재 앱 연동 구조
+          </p>
+          <p class="text-xs text-slate-300">
+            이 파일은 실행 시 <code class="px-1 py-0.5 bg-slate-900 rounded text-shinhan-accent">./data.json?t=타임스탬프</code>를 자동으로 읽어오도록 설계되어 있습니다. 파일이 없는 로컬 미리보기 환경에서는 내장된 <code class="px-1 py-0.5 bg-slate-900 rounded text-shinhan-accent">fallbackData</code>를 표시합니다.
+          </p>
+        </div>
+
+        <div>
+          <h4 class="font-bold text-white mb-1.5">1. GitHub Actions 매일 오전 8시 자동 업데이트</h4>
+          <p class="text-xs text-slate-400 mb-2">저장소의 <code class="text-slate-200">.github/workflows/daily_update.yml</code> 경로에 아래 코드를 추가하세요.</p>
+          <pre class="bg-shinhan-dark p-3 rounded-xl border border-slate-800 text-[11px] text-blue-200 overflow-x-auto leading-normal"><code>name: Update WKBL Data
+on:
+  schedule:
+    - cron: '0 23 * * *' # 매일 KST 오전 8시
+  workflow_dispatch:     # 수동 업데이트 트리거 허용
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install requests beautifulsoup4
+      - run: python update_data.py
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data.json
+          git commit -m "Auto-update WKBL data" || exit 0
+          git push</code></pre>
+        </div>
+
+        <div>
+          <h4 class="font-bold text-white mb-1.5">2. 스마트폰 앱(PWA)처럼 설치하는 방법</h4>
+          <ul class="list-disc pl-4 space-y-1 text-xs text-slate-300">
+            <li><strong>GitHub Pages</strong>에 이 파일을 <code class="text-slate-100">index.html</code>로 배포합니다.</li>
+            <li><strong>안드로이드(Chrome):</strong> 주소 접속 → 우측 상단 메뉴(⋮) → <strong>[홈 화면에 추가]</strong></li>
+            <li><strong>아이폰(Safari):</strong> 주소 접속 → 하단 공유 버튼 → <strong>[홈 화면에 추가]</strong></li>
+          </ul>
+        </div>
+      </div>
+      <div class="px-5 py-3 bg-shinhan-navy/80 border-t border-slate-800 flex justify-end shrink-0">
+        <button onclick="closeSettingsModal()" class="px-4 py-2 rounded-xl bg-shinhan-blue hover:bg-blue-600 text-white text-xs font-bold transition-all">
+          확인
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= APPLICATION LOGIC ================= -->
+  <script>
+    // Fallback Data (Used when ./data.json is unavailable)
+    const fallbackData = {
+      meta: {
+        lastUpdated: "2026-12-23 08:00 KST",
+        season: "2026-27",
+        sourceLabel: "내장 데이터"
+      },
+      kpis: [
+        { label: "평균 득점 (PPG)", value: "67.8", sub: "리그 2위", trend: "+2.4", positive: true, icon: "flame" },
+        { label: "평균 실점 (OPP)", value: "62.1", sub: "리그 1위 (최소)", trend: "-3.1", positive: true, icon: "shield" },
+        { label: "득실점 마진", value: "+5.7", sub: "리그 1위", trend: "상승세", positive: true, icon: "trending-up" },
+        { label: "3점슛 성공률", value: "34.2%", sub: "리그 2위", trend: "+1.8%", positive: true, icon: "target" }
+      ],
+      standings: [
+        { rank: 1, team: "인천 신한은행", code: "SB", w: 9, l: 6, gb: "-", streak: "2연승", isMe: true },
+        { rank: 2, team: "청주 KB스타즈", code: "KB", w: 9, l: 7, gb: "0.5", streak: "1승", isMe: false },
+        { rank: 3, team: "아산 우리은행", code: "WR", w: 8, l: 7, gb: "1.0", streak: "1패", isMe: false },
+        { rank: 4, team: "부산 BNK썸", code: "BNK", w: 7, l: 8, gb: "2.0", streak: "2패", isMe: false },
+        { rank: 5, team: "용인 삼성생명", code: "SS", w: 6, l: 9, gb: "3.0", streak: "1승", isMe: false },
+        { rank: 6, team: "부천 하나은행", code: "HN", w: 6, l: 10, gb: "3.5", streak: "3패", isMe: false }
+      ],
+      recentForm: [
+        { date: "12.21", opp: "하나은행", result: "W", score: "74-65", home: true },
+        { date: "12.16", opp: "BNK썸", result: "W", score: "69-61", home: false },
+        { date: "12.12", opp: "우리은행", result: "L", score: "62-68", home: true },
+        { date: "12.08", opp: "삼성생명", result: "W", score: "71-58", home: false },
+        { date: "12.04", opp: "KB스타즈", result: "L", score: "60-64", home: true }
+      ],
+      teamBalance: {
+        labels: ["득점력", "수비효율", "리바운드", "어시스트", "3점슛", "스틸/압박"],
+        shinhan: [84, 94, 79, 88, 86, 90],
+        leagueAvg: [70, 70, 70, 70, 70, 70]
+      },
+      players: [
+        { no: 11, name: "김지영", pos: "G", gp: 15, min: 33.4, pts: 13.8, reb: 4.1, ast: 6.4, stl: 1.9, tpPct: 36.5, fgPct: 44.2, note: "팀의 야전사령관. 2라운드 들어 안정적인 2대2 전개와 클러치 3점슛으로 1위 도약을 이끌고 있습니다." },
+        { no: 24, name: "홍유순", pos: "F/C", gp: 15, min: 31.8, pts: 14.5, reb: 8.6, ast: 2.3, stl: 1.2, tpPct: 31.0, fgPct: 49.8, note: "골밑의 핵심 에이스. 지난 하나은행전에서 18점 10리바운드 더블더블을 기록하며 압도적인 존재감을 보였습니다." },
+        { no: 7, name: "신지현", pos: "G", gp: 14, min: 30.2, pts: 12.1, reb: 3.2, ast: 4.8, stl: 1.5, tpPct: 38.2, fgPct: 42.6, note: "팀 내 최고 수준의 외곽 슛 감각(38.2%)을 유지하며 공격의 활로를 뚫어주는 해결사입니다." },
+        { no: 14, name: "최이샘", pos: "F", gp: 15, min: 28.5, pts: 10.6, reb: 6.5, ast: 1.8, stl: 0.9, tpPct: 35.1, fgPct: 43.9, note: "넓은 수비 범위와 스페이싱 능력으로 내외곽을 모두 커버하는 베테랑 포워드입니다." },
+        { no: 3, name: "이경은", pos: "G", gp: 15, min: 22.1, pts: 6.4, reb: 2.4, ast: 3.9, stl: 1.1, tpPct: 33.3, fgPct: 41.0, note: "벤치에서 투입되어 경기 템포를 조율하고 노련한 경기 운영으로 리드를 지키는 데 기여합니다." },
+        { no: 21, name: "타니무라 리카", pos: "C", gp: 13, min: 21.6, pts: 7.9, reb: 5.8, ast: 1.4, stl: 0.7, tpPct: 28.6, fgPct: 47.3, note: "스크린 플레이와 하이포스트 패스, 박스아웃에서 팀 전술의 완성도를 높여주는 빅맨입니다." }
+      ],
+      headToHead: [
+        { opp: "부천 하나은행", code: "HN", w: 3, l: 0, pf: 72.3, pa: 61.0, margin: 11.3, nextDate: "2027.01.18" },
+        { opp: "용인 삼성생명", code: "SS", w: 2, l: 1, pf: 68.7, pa: 60.3, margin: 8.4, nextDate: "2026.12.28" },
+        { opp: "부산 BNK썸", code: "BNK", w: 2, l: 1, pf: 67.0, pa: 62.7, margin: 4.3, nextDate: "2027.01.04" },
+        { opp: "아산 우리은행", code: "WR", w: 1, l: 2, pf: 63.3, pa: 65.0, margin: -1.7, nextDate: "2027.01.11" },
+        { opp: "청주 KB스타즈", code: "KB", w: 1, l: 2, pf: 64.0, pa: 66.3, margin: -2.3, nextDate: "2027.01.02" }
+      ],
+      schedule: [
+        { date: "2026-12-04", day: "금", time: "19:00", opp: "청주 KB스타즈", home: true, status: "L", myScore: 60, oppScore: 64, venue: "인천도원체육관" },
+        { date: "2026-12-08", day: "화", time: "19:00", opp: "용인 삼성생명", home: false, status: "W", myScore: 71, oppScore: 58, venue: "용인실내체육관" },
+        { date: "2026-12-12", day: "토", time: "16:00", opp: "아산 우리은행", home: true, status: "L", myScore: 62, oppScore: 68, venue: "인천도원체육관" },
+        { date: "2026-12-16", day: "수", time: "19:00", opp: "부산 BNK썸", home: false, status: "W", myScore: 69, oppScore: 61, venue: "사직실내체육관" },
+        { date: "2026-12-21", day: "월", time: "19:00", opp: "부천 하나은행", home: true, status: "W", myScore: 74, oppScore: 65, venue: "인천도원체육관" },
+        { date: "2026-12-28", day: "월", time: "19:00", opp: "용인 삼성생명", home: true, status: "UPCOMING", myScore: null, oppScore: null, venue: "인천도원체육관" },
+        { date: "2027-01-02", day: "토", time: "14:00", opp: "청주 KB스타즈", home: false, status: "UPCOMING", myScore: null, oppScore: null, venue: "청주체육관" },
+        { date: "2027-01-04", day: "월", time: "19:00", opp: "부산 BNK썸", home: true, status: "UPCOMING", myScore: null, oppScore: null, venue: "인천도원체육관" },
+        { date: "2027-01-11", day: "월", time: "19:00", opp: "아산 우리은행", home: false, status: "UPCOMING", myScore: null, oppScore: null, venue: "아산이순신체육관" },
+        { date: "2027-01-18", day: "월", time: "19:00", opp: "부천 하나은행", home: false, status: "UPCOMING", myScore: null, oppScore: null, venue: "부천체육관" }
+      ],
+      reviews: [
+        {
+          type: "REVIEW",
+          badge: "최근 경기 리뷰",
+          date: "2026-12-21 (월)",
+          matchup: "인천 신한은행 74 : 65 부천 하나은행",
+          summary: "홍유순(18점 10리바운드)의 골밑 지배력과 김지영(14점 7어시스트)의 노련한 경기 운영을 앞세워 3쿼터 승기를 굳혔습니다. 2연승을 달리며 단독 1위를 수성했습니다.",
+          points: [
+            "3쿼터에만 팀 어시스트 8개를 기록하며 완벽한 스페이싱 농구 전개",
+            "상대 실책을 14개 유도하며 속공 득점으로 16점 연결",
+            "벤치 멤버들의 활발한 로테이션으로 주전 체력 안배 성공"
+          ],
+          mvp: "홍유순 (18 PTS · 10 REB · 3 AST)"
+        },
+        {
+          type: "PREVIEW",
+          badge: "다음 경기 프리뷰",
+          date: "2026-12-28 (월) 19:00 · 인천도원체육관",
+          matchup: "인천 신한은행 vs 용인 삼성생명",
+          summary: "연승 행진을 이어가며 1위 자리를 굳히기 위한 홈 경기입니다. 이번 시즌 삼성생명 상대 평균 마진 +8.4점으로 강한 면모를 보이고 있어 초반 기선 제압이 핵심입니다.",
+          points: [
+            "신지현 vs 상대 앞선 에이스 간의 외곽 3점슛 화력 대결",
+            "공격 리바운드 단속을 통한 세컨드 찬스 실점 최소화 필요",
+            "승리 시 2위 그룹과의 승차 확대 및 연말 홈 팬 승리 선물"
+          ],
+          mvp: "키 플레이어: 신지현 (삼성생명전 평균 14.3득점)"
+        }
+      ]
+    };
+
+    // Global State
+    let appData = structuredClone(fallbackData);
+    let currentTab = 'home';
+    let currentSort = { key: 'pts', dir: 'desc' };
+    let currentScheduleFilter = 'all';
+    let charts = {};
+
+    // Initialize App
+    document.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      switchTab('home');
+      loadData(false);
+    });
+
+    // Fetch Data (./data.json with fallbackData)
+    async function loadData(isManual = false) {
+      const icon = document.getElementById('refresh-icon');
+      const btn = document.getElementById('manual-refresh-btn');
+      if (isManual && icon) {
+        icon.classList.add('animate-spin');
+        btn.disabled = true;
+      }
+
+      try {
+        // Attempt fetching live data.json generated by GitHub Actions
+        const response = await fetch(`./data.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (!response.ok) throw new Error('data.json not found');
+        const json = await response.json();
+        appData = json;
+        if (appData.meta) appData.meta.sourceLabel = 'data.json 실시간 연동';
+        showToast('최신 data.json 데이터를 불러왔습니다.');
+      } catch (err) {
+        // Graceful fallback for local preview / environments without data.json
+        appData = structuredClone(fallbackData);
+        if (isManual) {
+          const now = new Date();
+          const pad = (n) => String(n).padStart(2, '0');
+          const stamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())} KST`;
+          appData.meta.lastUpdated = stamp;
+          appData.meta.sourceLabel = '시뮬레이션 갱신';
+          showToast('최신 데이터 확인 완료 (로컬 내장 데이터 사용)');
+        }
+      } finally {
+        setTimeout(() => {
+          renderAll();
+          if (isManual && icon) {
+            icon.classList.remove('animate-spin');
+            btn.disabled = false;
+          }
+        }, isManual ? 550 : 0);
+      }
+    }
+
+    function handleManualRefresh() {
+      loadData(true);
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      const toastMsg = document.getElementById('toast-msg');
+      toastMsg.textContent = msg;
+      toast.classList.remove('hidden');
+      toast.classList.add('flex');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+        toast.classList.remove('flex');
+      }, 2600);
+    }
+
+    // Tab Navigation
+    function switchTab(tabId) {
+      currentTab = tabId;
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+      const target = document.getElementById(`tab-${tabId}`);
+      if (target) target.classList.remove('hidden');
+
+      // Desktop nav styling
+      document.querySelectorAll('.nav-tab-desktop').forEach(btn => {
+        const active = btn.dataset.tab === tabId;
+        btn.className = `nav-tab-desktop px-4 py-2.5 text-sm font-semibold border-b-2 transition-all flex items-center gap-2 ${
+          active
+            ? 'border-shinhan-accent text-white'
+            : 'border-transparent text-slate-400 hover:text-slate-200'
+        }`;
+      });
+
+      // Mobile nav styling
+      document.querySelectorAll('.nav-tab-mobile').forEach(btn => {
+        const active = btn.dataset.tab === tabId;
+        btn.className = `nav-tab-mobile flex flex-col items-center justify-center gap-1 text-[10px] font-semibold transition-all ${
+          active ? 'text-shinhan-accent' : 'text-slate-500 hover:text-slate-300'
+        }`;
+      });
+
+      // Re-render charts cleanly when tab becomes visible
+      if (tabId === 'stats') {
+        setTimeout(renderStatsCharts, 50);
+      } else if (tabId === 'h2h') {
+        setTimeout(renderH2HChart, 50);
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // Master Render
+    function renderAll() {
+      document.getElementById('last-updated-text').textContent = appData.meta?.lastUpdated || '2026-12-23 08:00 KST';
+      document.getElementById('data-source-badge').textContent = appData.meta?.sourceLabel || '내장 데이터';
+
+      renderKPIs();
+      renderStandings();
+      renderRecentForm();
+      renderPlayersTable();
+      renderH2HCards();
+      renderSchedule();
+      renderReviews();
+      lucide.createIcons();
+
+      if (currentTab === 'stats') renderStatsCharts();
+      if (currentTab === 'h2h') renderH2HChart();
+    }
+
+    // Render KPI Cards
+    function renderKPIs() {
+      const container = document.getElementById('kpi-cards');
+      container.innerHTML = appData.kpis.map(k => `
+        <div class="bg-shinhan-card rounded-2xl p-4 border border-slate-800 shadow-md flex flex-col justify-between">
+          <div class="flex items-center justify-between text-slate-400 mb-2">
+            <span class="text-[11px] font-semibold">${k.label}</span>
+            <i data-lucide="${k.icon}" class="w-4 h-4 text-shinhan-accent"></i>
+          </div>
+          <div class="flex items-baseline gap-2">
+            <span class="text-xl sm:text-2xl font-black text-white">${k.value}</span>
+            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400">${k.trend}</span>
+          </div>
+          <div class="text-[11px] text-slate-400 mt-1">${k.sub}</div>
+        </div>
+      `).join('');
+    }
+
+    // Render Standings
+    function renderStandings() {
+      const tbody = document.getElementById('standings-tbody');
+      const me = appData.standings.find(t => t.isMe) || appData.standings[0];
+      if (me) {
+        const pct = (me.w / (me.w + me.l)).toFixed(3).replace(/^0/, '');
+        document.getElementById('hero-rank').textContent = `${me.rank}위`;
+        document.getElementById('hero-record').textContent = `${me.w}승 ${me.l}패`;
+        document.getElementById('hero-pct').textContent = pct;
+      }
+
+      tbody.innerHTML = appData.standings.map(t => {
+        const games = t.w + t.l;
+        const pct = (t.w / games).toFixed(3).replace(/^0/, '');
+        const isStreakWin = t.streak.includes('승');
+        return `
+          <tr class="${t.isMe ? 'bg-shinhan-blue/15 font-bold' : 'hover:bg-slate-800/40'} transition-colors">
+            <td class="py-3 px-4 text-center">
+              <span class="inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-extrabold ${
+                t.rank === 1 ? 'bg-shinhan-blue text-white shadow' : 'text-slate-300'
+              }">${t.rank}</span>
+            </td>
+            <td class="py-3 px-3">
+              <div class="flex items-center gap-2">
+                <span class="w-7 h-7 rounded-lg text-[10px] font-black flex items-center justify-center ${
+                  t.isMe ? 'bg-shinhan-blue text-white' : 'bg-slate-800 text-slate-300'
+                }">${t.code}</span>
+                <span class="${t.isMe ? 'text-white' : 'text-slate-200'}">${t.team}</span>
+                ${t.isMe ? '<span class="px-1.5 py-0.5 rounded bg-shinhan-accent/20 text-shinhan-accent text-[9px] font-bold">MY</span>' : ''}
+              </div>
+            </td>
+            <td class="py-3 px-3 text-center text-slate-300">${games}</td>
+            <td class="py-3 px-3 text-center text-white font-semibold">${t.w}</td>
+            <td class="py-3 px-3 text-center text-slate-400">${t.l}</td>
+            <td class="py-3 px-3 text-center text-shinhan-accent font-semibold">${pct}</td>
+            <td class="py-3 px-3 text-center text-slate-400">${t.gb}</td>
+            <td class="py-3 px-4 text-center">
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                isStreakWin ? 'bg-emerald-500/15 text-emerald-400' : 'bg-rose-500/15 text-rose-400'
+              }">${t.streak}</span>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // Render Recent 5 Games Form
+    function renderRecentForm() {
+      const container = document.getElementById('recent-form-container');
+      container.innerHTML = appData.recentForm.map(g => {
+        const isWin = g.result === 'W';
+        return `
+          <div class="rounded-xl p-3 border ${
+            isWin ? 'bg-emerald-500/10 border-emerald-500/25' : 'bg-rose-500/10 border-rose-500/25'
+          } flex sm:flex-col items-center justify-between sm:text-center gap-1">
+            <div class="flex sm:flex-col items-center gap-2 sm:gap-0.5">
+              <span class="inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-black ${
+                isWin ? 'bg-emerald-500 text-white' : 'bg-rose-500 text-white'
+              }">${g.result}</span>
+              <span class="text-xs font-bold text-white">${g.opp}</span>
+            </div>
+            <div class="text-right sm:text-center">
+              <div class="text-xs font-extrabold ${isWin ? 'text-emerald-300' : 'text-rose-300'}">${g.score}</div>
+              <div class="text-[10px] text-slate-400">${g.date} (${g.home ? '홈' : '원정'})</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Player Sorting & Rendering
+    function sortPlayers(key) {
+      if (currentSort.key === key) {
+        currentSort.dir = currentSort.dir === 'desc' ? 'asc' : 'desc';
+      } else {
+        currentSort.key = key;
+        currentSort.dir = 'desc';
+      }
+      const labels = { gp: '경기', min: '출전', pts: '득점(PTS)', reb: '리바운드(REB)', ast: '어시스트(AST)', stl: '스틸(STL)', tpPct: '3점슛%' };
+      document.getElementById('sort-indicator').textContent = `정렬: ${labels[key]} ${currentSort.dir === 'desc' ? '↓' : '↑'}`;
+      renderPlayersTable();
+    }
+
+    function renderPlayersTable() {
+      const sorted = [...appData.players].sort((a, b) => {
+        return currentSort.dir === 'desc' ? b[currentSort.key] - a[currentSort.key] : a[currentSort.key] - b[currentSort.key];
+      });
+      const tbody = document.getElementById('players-tbody');
+      tbody.innerHTML = sorted.map(p => `
+        <tr onclick="openPlayerModal(${p.no})" class="hover:bg-shinhan-blue/15 cursor-pointer transition-colors">
+          <td class="py-3 px-4">
+            <div class="flex items-center gap-2.5">
+              <span class="w-7 h-7 rounded-lg bg-shinhan-navy border border-slate-700 text-shinhan-accent text-[11px] font-black flex items-center justify-center">${p.no}</span>
+              <div>
+                <div class="font-bold text-white">${p.name}</div>
+                <div class="text-[10px] text-slate-400">${p.pos}</div>
+              </div>
+            </div>
+          </td>
+          <td class="py-3 px-2.5 text-center text-slate-300">${p.gp}</td>
+          <td class="py-3 px-2.5 text-center text-slate-300">${p.min.toFixed(1)}</td>
+          <td class="py-3 px-2.5 text-center font-extrabold text-shinhan-accent">${p.pts.toFixed(1)}</td>
+          <td class="py-3 px-2.5 text-center text-slate-200">${p.reb.toFixed(1)}</td>
+          <td class="py-3 px-2.5 text-center text-slate-200">${p.ast.toFixed(1)}</td>
+          <td class="py-3 px-2.5 text-center text-slate-300">${p.stl.toFixed(1)}</td>
+          <td class="py-3 px-3 text-center text-emerald-400 font-semibold">${p.tpPct.toFixed(1)}%</td>
+        </tr>
+      `).join('');
+    }
+
+    // Player Detail Modal
+    function openPlayerModal(playerNo) {
+      const p = appData.players.find(item => item.no === playerNo);
+      if (!p) return;
+      document.getElementById('modal-player-no').textContent = `#${p.no}`;
+      document.getElementById('modal-player-pos').textContent = p.pos;
+      document.getElementById('modal-player-name').textContent = p.name;
+      document.getElementById('modal-player-note').textContent = p.note;
+
+      const grid = document.getElementById('modal-player-stats-grid');
+      const items = [
+        { k: '득점 (PPG)', v: p.pts.toFixed(1) },
+        { k: '리바운드', v: p.reb.toFixed(1) },
+        { k: '어시스트', v: p.ast.toFixed(1) },
+        { k: '야투율 (FG%)', v: `${p.fgPct.toFixed(1)}%` },
+        { k: '3점 성공률', v: `${p.tpPct.toFixed(1)}%` },
+        { k: '스틸 / 출전', v: `${p.stl.toFixed(1)} / ${p.min.toFixed(0)}분` }
+      ];
+      grid.innerHTML = items.map(it => `
+        <div class="bg-shinhan-navy/80 rounded-xl p-2.5 border border-slate-800">
+          <div class="text-[10px] text-slate-400 font-medium">${it.k}</div>
+          <div class="text-base font-black text-white mt-0.5">${it.v}</div>
+        </div>
+      `).join('');
+
+      const modal = document.getElementById('player-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closePlayerModal() {
+      const modal = document.getElementById('player-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // Settings Modal
+    function openSettingsModal() {
+      const modal = document.getElementById('settings-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeSettingsModal() {
+      const modal = document.getElementById('settings-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // Stats Charts (Radar & Doughnut)
+    function renderStatsCharts() {
+      const ctxBalance = document.getElementById('teamBalanceChart');
+      if (ctxBalance) {
+        if (charts.balance) charts.balance.destroy();
+        charts.balance = new Chart(ctxBalance, {
+          type: 'radar',
+          data: {
+            labels: appData.teamBalance.labels,
+            datasets: [
+              {
+                label: '신한은행',
+                data: appData.teamBalance.shinhan,
+                backgroundColor: 'rgba(0, 70, 255, 0.28)',
+                borderColor: '#38BDF8',
+                pointBackgroundColor: '#0046FF',
+                pointBorderColor: '#fff',
+                borderWidth: 2
+              },
+              {
+                label: '리그 평균',
+                data: appData.teamBalance.leagueAvg,
+                backgroundColor: 'rgba(148, 163, 184, 0.12)',
+                borderColor: '#64748B',
+                borderDash: [4, 4],
+                pointRadius: 2,
+                borderWidth: 1.5
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              r: {
+                min: 40,
+                max: 100,
+                grid: { color: 'rgba(148, 163, 184, 0.15)' },
+                angleLines: { color: 'rgba(148, 163, 184, 0.15)' },
+                pointLabels: { color: '#CBD5E1', font: { size: 11, weight: '600' } },
+                ticks: { display: false }
+              }
+            },
+            plugins: {
+              legend: { position: 'bottom', labels: { color: '#CBD5E1', boxWidth: 12, font: { size: 11 } } }
+            }
+          }
+        });
+      }
+
+      const ctxDist = document.getElementById('scoringDistChart');
+      if (ctxDist) {
+        if (charts.dist) charts.dist.destroy();
+        const top6 = [...appData.players].sort((a, b) => b.pts - a.pts).slice(0, 6);
+        charts.dist = new Chart(ctxDist, {
+          type: 'doughnut',
+          data: {
+            labels: top6.map(p => `${p.name} (${p.pts})`),
+            datasets: [{
+              data: top6.map(p => p.pts),
+              backgroundColor: ['#0046FF', '#38BDF8', '#0EA5E9', '#1D4ED8', '#60A5FA', '#334155'],
+              borderColor: '#112240',
+              borderWidth: 3
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '62%',
+            plugins: {
+              legend: { position: 'right', labels: { color: '#CBD5E1', boxWidth: 11, font: { size: 11 } } }
+            }
+          }
+        });
+      }
+    }
+
+    // Head-to-Head Cards & Chart
+    function renderH2HCards() {
+      const grid = document.getElementById('h2h-cards-grid');
+      grid.innerHTML = appData.headToHead.map(item => {
+        const isAdvantage = item.margin >= 0;
+        const total = item.w + item.l;
+        const winRatio = total ? Math.round((item.w / total) * 100) : 0;
+        return `
+          <div class="bg-shinhan-card rounded-2xl p-4 border border-slate-800 shadow-lg flex flex-col justify-between gap-3">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2.5">
+                <span class="w-9 h-9 rounded-xl bg-shinhan-navy border border-slate-700 text-xs font-black text-slate-200 flex items-center justify-center">${item.code}</span>
+                <div>
+                  <h4 class="font-bold text-white text-sm">${item.opp}</h4>
+                  <span class="text-[11px] text-slate-400">다음 경기: ${item.nextDate}</span>
+                </div>
+              </div>
+              <span class="px-2.5 py-1 rounded-full text-xs font-extrabold ${
+                isAdvantage ? 'bg-emerald-500/15 text-emerald-400' : 'bg-rose-500/15 text-rose-400'
+              }">${item.w}승 ${item.l}패</span>
+            </div>
+
+            <div>
+              <div class="flex justify-between text-[11px] mb-1">
+                <span class="text-slate-400">승률 ${winRatio}%</span>
+                <span class="font-bold ${isAdvantage ? 'text-shinhan-accent' : 'text-rose-400'}">평균 마진 ${item.margin > 0 ? '+' : ''}${item.margin.toFixed(1)}</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+                <div class="h-full rounded-full ${isAdvantage ? 'bg-shinhan-blue' : 'bg-rose-500'}" style="width: ${winRatio}%"></div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 pt-1 border-t border-slate-800/80 text-center">
+              <div>
+                <div class="text-[10px] text-slate-400">평균 득점</div>
+                <div class="text-sm font-bold text-white">${item.pf.toFixed(1)}</div>
+              </div>
+              <div>
+                <div class="text-[10px] text-slate-400">평균 실점</div>
+                <div class="text-sm font-bold text-slate-300">${item.pa.toFixed(1)}</div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderH2HChart() {
+      const ctx = document.getElementById('h2hMarginChart');
+      if (!ctx) return;
+      if (charts.h2h) charts.h2h.destroy();
+      charts.h2h = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: appData.headToHead.map(i => i.opp.replace(/^(부천|용인|부산|아산|청주)\s/, '')),
+          datasets: [{
+            label: '평균 득실점 마진',
+            data: appData.headToHead.map(i => i.margin),
+            backgroundColor: appData.headToHead.map(i => i.margin >= 0 ? '#0046FF' : '#F43F5E'),
+            borderRadius: 8
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: {
+              grid: { color: 'rgba(148, 163, 184, 0.12)' },
+              ticks: { color: '#94A3B8', font: { size: 11 } }
+            },
+            y: {
+              grid: { display: false },
+              ticks: { color: '#F8FAFC', font: { size: 12, weight: '600' } }
+            }
+          },
+          plugins: {
+            legend: { display: false }
+          }
+        }
+      });
+    }
+
+    // Schedule Filter & Rendering
+    function filterSchedule(status) {
+      currentScheduleFilter = status;
+      renderSchedule();
+    }
+
+    function renderSchedule() {
+      document.querySelectorAll('.sched-filter').forEach(btn => {
+        const active = btn.dataset.filter === currentScheduleFilter;
+        btn.className = `sched-filter px-3 py-1.5 rounded-full text-xs font-semibold transition-all shrink-0 ${
+          active ? 'bg-shinhan-blue text-white shadow' : 'bg-shinhan-navy text-slate-400 hover:text-white border border-slate-700'
+        }`;
+      });
+
+      const list = document.getElementById('schedule-list');
+      const filtered = appData.schedule.filter(g => currentScheduleFilter === 'all' || g.status === currentScheduleFilter);
+
+      if (!filtered.length) {
+        list.innerHTML = `<div class="bg-shinhan-card rounded-2xl p-8 text-center text-slate-400 text-sm border border-slate-800">해당 조건의 경기가 없습니다.</div>`;
+        return;
+      }
+
+      list.innerHTML = filtered.map(g => {
+        const badgeClass = g.status === 'W'
+          ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+          : g.status === 'L'
+            ? 'bg-rose-500/15 text-rose-400 border-rose-500/30'
+            : 'bg-shinhan-blue/20 text-shinhan-accent border-blue-500/30';
+        const badgeText = g.status === 'W' ? '승리' : g.status === 'L' ? '패배' : '경기 예정';
+
+        return `
+          <div class="bg-shinhan-card rounded-2xl p-4 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:border-slate-700 transition-colors">
+            <div class="flex items-center gap-3.5">
+              <div class="w-14 text-center py-2 px-1 rounded-xl bg-shinhan-navy border border-slate-800 shrink-0">
+                <div class="text-xs font-black text-white">${g.date.slice(5).replace('-', '.')}</div>
+                <div class="text-[10px] text-slate-400">${g.day} · ${g.time}</div>
+              </div>
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="px-1.5 py-0.5 rounded text-[9px] font-bold ${g.home ? 'bg-shinhan-blue text-white' : 'bg-slate-700 text-slate-200'}">${g.home ? 'HOME' : 'AWAY'}</span>
+                  <span class="text-sm sm:text-base font-bold text-white">vs ${g.opp}</span>
+                </div>
+                <div class="text-[11px] text-slate-400 mt-0.5 flex items-center gap-1">
+                  <i data-lucide="map-pin" class="w-3 h-3"></i> ${g.venue}
+                </div>
+              </div>
+            </div>
+            <div class="flex items-center justify-between sm:justify-end gap-3 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-800">
+              ${g.status !== 'UPCOMING'
+                ? `<div class="text-base sm:text-lg font-black ${g.status === 'W' ? 'text-white' : 'text-slate-300'}">${g.myScore} : ${g.oppScore}</div>`
+                : `<div class="text-xs font-semibold text-slate-400">티켓/중계 예정</div>`
+              }
+              <span class="px-3 py-1 rounded-full text-xs font-bold border ${badgeClass}">${badgeText}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    // Reviews & Previews
+    function renderReviews() {
+      const container = document.getElementById('reviews-container');
+      container.innerHTML = appData.reviews.map(r => {
+        const isReview = r.type === 'REVIEW';
+        return `
+          <article class="bg-shinhan-card rounded-2xl border border-slate-800 overflow-hidden shadow-lg">
+            <div class="px-5 py-3.5 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 ${
+              isReview ? 'bg-gradient-to-r from-emerald-950/60 to-shinhan-card' : 'bg-gradient-to-r from-blue-950/80 to-shinhan-card'
+            }">
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                isReview ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : 'bg-shinhan-blue/30 text-shinhan-accent border border-blue-400/30'
+              }">${r.badge}</span>
+              <span class="text-xs text-slate-400">${r.date}</span>
+            </div>
+            <div class="p-5 space-y-4">
+              <div>
+                <h3 class="text-lg sm:text-xl font-black text-white">${r.matchup}</h3>
+                <p class="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed">${r.summary}</p>
+              </div>
+              <div class="bg-shinhan-navy/70 rounded-xl p-4 border border-slate-800/80 space-y-2">
+                <div class="text-xs font-bold text-shinhan-accent flex items-center gap-1.5">
+                  <i data-lucide="check-square" class="w-4 h-4"></i> 핵심 관전 포인트
+                </div>
+                <ul class="space-y-1.5 text-xs text-slate-300 list-disc pl-4">
+                  ${r.points.map(pt => `<li>${pt}</li>`).join('')}
+                </ul>
+              </div>
+              <div class="flex items-center gap-2 text-xs font-bold text-white bg-shinhan-blue/15 border border-blue-500/30 px-3.5 py-2.5 rounded-xl">
+                <i data-lucide="award" class="w-4 h-4 text-shinhan-accent shrink-0"></i>
+                <span>${r.mvp}</span>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+  </script>
+</body>
+</html>
